@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Ledgerline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="wordmark">
+      <span class="mark">Ledgerline</span>
+      <span class="tagline">keep the score</span>
+    </div>
+    <nav class="ledger-tabs">
+      <a href="index.html">Home</a>
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="add-transaction.html">Add</a>
+      <a href="history.html">History</a>
+      <a href="reports.html">Reports</a>
+      <a href="assistant.html">Assistant</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Overview</span>
+        <h1>Dashboard</h1>
+        <p>Where things stand right now, at a glance.</p>
+      </div>
+      <a class="btn btn-primary" href="add-transaction.html">+ Add transaction</a>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-tile balance">
+        <div class="label">Balance</div>
+        <div class="value mono" id="statBalance">₹0</div>
+      </div>
+      <div class="stat-tile">
+        <div class="label">Total income</div>
+        <div class="value mono" id="statIncome" style="color: var(--green);">₹0</div>
+      </div>
+      <div class="stat-tile expense">
+        <div class="label">Total expenses</div>
+        <div class="value mono" id="statExpense">₹0</div>
+      </div>
+      <div class="stat-tile" id="budgetTile">
+        <div class="label">Monthly budget left</div>
+        <div class="value mono" id="statBudget">—</div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <h2>Recent transactions</h2>
+      <a href="history.html">View full history →</a>
+    </div>
+
+    <div class="ledger-card" style="padding: 0.5rem 1.4rem;">
+      <table class="ledger-table" id="recentTable">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Date</th>
+            <th style="text-align:right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="recentBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" hidden>
+        <span class="glyph">a blank page</span>
+        Nothing logged yet. <a href="add-transaction.html">Add your first transaction</a> to start the ledger.
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/storage.js"></script>
+  <script>
+    const currency = getSettings().currency || "₹";
+    const fmt = (n) => `${currency}${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+    document.getElementById("statBalance").textContent = fmt(getBalance());
+    document.getElementById("statIncome").textContent = fmt(getTotalIncome());
+    document.getElementById("statExpense").textContent = fmt(getTotalExpenses());
+
+    const { budget } = getSettings();
+    if (budget && budget > 0) {
+      const remaining = budget - getTotalExpenses();
+      const el = document.getElementById("statBudget");
+      el.textContent = fmt(remaining);
+      el.style.color = remaining < 0 ? "var(--rust)" : "var(--green)";
+    }
+
+    const recent = getTransactions().slice(0, 6);
+    const body = document.getElementById("recentBody");
+
+    if (recent.length === 0) {
+      document.getElementById("recentTable").hidden = true;
+      document.getElementById("emptyState").hidden = false;
+    } else {
+      recent.forEach((t, i) => {
+        const row = document.createElement("tr");
+        const sign = t.type === "income" ? "+" : "−";
+        row.innerHTML = `
+          <td class="entry-no">No. ${String(getTransactions().length - i).padStart(3, "0")}</td>
+          <td>${t.description}</td>
+          <td><span class="badge">${t.category}</span></td>
+          <td class="mono">${t.date}</td>
+          <td class="amount ${t.type}">${sign} ${fmt(t.amount)}</td>
+        `;
+        body.appendChild(row);
+      });
+    }
+  </script>
+</body>
+</html>

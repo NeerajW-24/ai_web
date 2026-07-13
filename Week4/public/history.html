@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History — Ledgerline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="wordmark">
+      <span class="mark">Ledgerline</span>
+      <span class="tagline">keep the score</span>
+    </div>
+    <nav class="ledger-tabs">
+      <a href="index.html">Home</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="add-transaction.html">Add</a>
+      <a href="history.html" class="active">History</a>
+      <a href="reports.html">Reports</a>
+      <a href="assistant.html">Assistant</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Full record</span>
+        <h1>History</h1>
+        <p>Every entry, newest first. Strike one out if it doesn't belong.</p>
+      </div>
+      <a class="btn btn-primary" href="add-transaction.html">+ Add transaction</a>
+    </div>
+
+    <div class="ledger-card" style="padding: 0.5rem 1.4rem;">
+      <table class="ledger-table" id="historyTable">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Date</th>
+            <th style="text-align:right;">Amount</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" hidden>
+        <span class="glyph">a blank page</span>
+        No transactions yet. <a href="add-transaction.html">Add one</a> to begin the record.
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/storage.js"></script>
+  <script>
+    const currency = getSettings().currency || "₹";
+    const fmt = (n) => `${currency}${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+    function render() {
+      const list = getTransactions();
+      const body = document.getElementById("historyBody");
+      body.innerHTML = "";
+
+      if (list.length === 0) {
+        document.getElementById("historyTable").hidden = true;
+        document.getElementById("emptyState").hidden = false;
+        return;
+      }
+
+      document.getElementById("historyTable").hidden = false;
+      document.getElementById("emptyState").hidden = true;
+
+      list.forEach((t, i) => {
+        const row = document.createElement("tr");
+        const sign = t.type === "income" ? "+" : "−";
+        row.innerHTML = `
+          <td class="entry-no">No. ${String(list.length - i).padStart(3, "0")}</td>
+          <td>${t.description}</td>
+          <td><span class="badge">${t.category}</span></td>
+          <td class="mono">${t.date}</td>
+          <td class="amount ${t.type}">${sign} ${fmt(t.amount)}</td>
+          <td style="text-align:right;">
+            <button class="icon-btn" data-id="${t.id}" title="Delete entry">✕</button>
+          </td>
+        `;
+        body.appendChild(row);
+      });
+
+      body.querySelectorAll("button[data-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          deleteTransaction(btn.dataset.id);
+          render();
+        });
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

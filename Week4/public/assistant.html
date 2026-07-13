@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Assistant — Ledgerline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="wordmark">
+      <span class="mark">Ledgerline</span>
+      <span class="tagline">keep the score</span>
+    </div>
+    <nav class="ledger-tabs">
+      <a href="index.html">Home</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="add-transaction.html">Add</a>
+      <a href="history.html">History</a>
+      <a href="reports.html">Reports</a>
+      <a href="assistant.html" class="active">Assistant</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Ask away</span>
+        <h1>AI Assistant</h1>
+        <p>It knows your balance and category totals — ask it anything about your money.</p>
+      </div>
+    </div>
+
+    <div class="ledger-card" style="max-width: 640px;">
+      <div class="chat-window" id="chatWindow">
+        <div class="bubble ai">
+          Hi — I can see your ledger totals. Ask me things like "how can I cut my food spending"
+          or "am I saving enough this month".
+        </div>
+      </div>
+      <form class="chat-input-row" id="chatForm">
+        <input type="text" id="chatInput" placeholder="Ask a finance question…" autocomplete="off" required>
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/ai.js"></script>
+  <script>
+    const chatWindow = document.getElementById("chatWindow");
+
+    function addBubble(text, who) {
+      const div = document.createElement("div");
+      div.className = `bubble ${who}`;
+      div.textContent = text;
+      chatWindow.appendChild(div);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+      return div;
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const question = input.value.trim();
+      if (!question) return;
+
+      addBubble(question, "user");
+      input.value = "";
+      const thinking = addBubble("…", "ai");
+
+      const balance = getBalance();
+      const income = getTotalIncome();
+      const expenses = getTotalExpenses();
+      const totals = getCategoryTotals();
+      const { budget, currency } = getSettings();
+
+      const context = `Context — balance: ${currency}${balance}, total income: ${currency}${income}, ` +
+        `total expenses: ${currency}${expenses}, monthly budget: ${currency}${budget || 0}, ` +
+        `spending by category: ${JSON.stringify(totals)}. ` +
+        `Answer the user's question below in under 100 words, using this context where relevant.
+Question: ${question}`;
+
+      const reply = await askAI(context);
+      thinking.textContent = reply;
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    });
+  </script>
+</body>
+</html>

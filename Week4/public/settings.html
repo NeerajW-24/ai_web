@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Ledgerline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="wordmark">
+      <span class="mark">Ledgerline</span>
+      <span class="tagline">keep the score</span>
+    </div>
+    <nav class="ledger-tabs">
+      <a href="index.html">Home</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="add-transaction.html">Add</a>
+      <a href="history.html">History</a>
+      <a href="reports.html">Reports</a>
+      <a href="assistant.html">Assistant</a>
+      <a href="settings.html" class="active">Settings</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Preferences</span>
+        <h1>Settings</h1>
+        <p>Tune the ledger to how you actually use it.</p>
+      </div>
+    </div>
+
+    <div class="ledger-card" style="max-width: 520px; margin-bottom: 1.5rem;">
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Monthly budget goal</div>
+          <div class="row-hint">Used on the dashboard to show what's left to spend.</div>
+        </div>
+      </div>
+      <form id="budgetForm" style="display:flex; gap: 0.6rem; margin-top: 1rem;">
+        <input type="number" id="budgetInput" min="0" step="1" placeholder="e.g. 15000" style="flex:1;">
+        <button type="submit" class="btn btn-primary">Save</button>
+      </form>
+
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Dark mode</div>
+          <div class="row-hint">Switch the ledger to a night-friendly palette.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="darkModeToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="ledger-card" style="max-width: 520px; border-color: var(--rust);">
+      <div class="settings-row">
+        <div>
+          <div class="row-label" style="color: var(--rust);">Reset all data</div>
+          <div class="row-hint">Permanently deletes every transaction on this device. Cannot be undone.</div>
+        </div>
+        <button class="btn btn-danger" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Saved.</div>
+
+  <script src="../js/storage.js"></script>
+  <script>
+    const settings = getSettings();
+    document.getElementById("budgetInput").value = settings.budget || "";
+    document.getElementById("darkModeToggle").checked = !!settings.darkMode;
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    document.getElementById("budgetForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const budget = parseFloat(document.getElementById("budgetInput").value) || 0;
+      saveSettings({ budget });
+      showToast("Budget saved.");
+    });
+
+    document.getElementById("darkModeToggle").addEventListener("change", (e) => {
+      saveSettings({ darkMode: e.target.checked });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("This will delete every transaction on this device. Continue?")) {
+        clearTransactions();
+        showToast("All transactions cleared.");
+      }
+    });
+  </script>
+</body>
+</html>

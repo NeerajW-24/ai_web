@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports — Ledgerline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="wordmark">
+      <span class="mark">Ledgerline</span>
+      <span class="tagline">keep the score</span>
+    </div>
+    <nav class="ledger-tabs">
+      <a href="index.html">Home</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="add-transaction.html">Add</a>
+      <a href="history.html">History</a>
+      <a href="reports.html" class="active">Reports</a>
+      <a href="assistant.html">Assistant</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Analysis</span>
+        <h1>Reports</h1>
+        <p>Where your spending actually goes, by category.</p>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); gap: 1.5rem; align-items: start;">
+      <div class="ledger-card">
+        <h3 style="margin-bottom: 1rem;">Spending by category</h3>
+        <div id="chartWrap" style="max-width: 360px; margin: 0 auto;">
+          <canvas id="myChart"></canvas>
+        </div>
+        <div class="empty-state" id="chartEmpty" hidden>
+          <span class="glyph">nothing to chart yet</span>
+          Log an expense to see this fill in.
+        </div>
+      </div>
+
+      <div class="ledger-card">
+        <h3 style="margin-bottom: 0.6rem;">AI spending insights</h3>
+        <p style="color: var(--ink-soft); font-size: 0.9rem; margin-top: 0;">
+          Ask the assistant to look at your category totals and suggest where to cut back.
+        </p>
+        <button class="btn btn-primary" id="insightsBtn" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+          Get AI insights
+        </button>
+        <div id="insightsOutput" style="margin-top: 1.1rem; font-size: 0.9rem; line-height: 1.55; white-space: pre-wrap;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/ai.js"></script>
+  <script>
+    const currency = getSettings().currency || "₹";
+    const totals = getCategoryTotals();
+    const labels = Object.keys(totals);
+
+    if (labels.length === 0) {
+      document.getElementById("chartWrap").hidden = true;
+      document.getElementById("chartEmpty").hidden = false;
+    } else {
+      new Chart(document.getElementById("myChart"), {
+        type: "pie",
+        data: {
+          labels,
+          datasets: [{
+            data: Object.values(totals),
+            backgroundColor: ["#2f5d4f", "#b0472e", "#c8992f", "#5d6b5c", "#7d9a8c", "#8a5a3c", "#4c8770", "#a3823f"],
+            borderColor: "#f3efe1",
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          plugins: { legend: { position: "bottom", labels: { font: { family: "Inter" } } } },
+        },
+      });
+    }
+
+    document.getElementById("insightsBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("insightsBtn");
+      const output = document.getElementById("insightsOutput");
+      btn.disabled = true;
+      btn.textContent = "Thinking…";
+      output.textContent = "";
+
+      const balance = getBalance();
+      const prompt = `My current balance is ${currency}${balance}. My spending by category is: ${JSON.stringify(totals)}. ` +
+        `In under 120 words, give me 3 short, specific tips to help me save more money based on this.`;
+
+      const reply = await askAI(prompt);
+      output.textContent = reply;
+      btn.disabled = false;
+      btn.textContent = "Get AI insights";
+    });
+  </script>
+</body>
+</html>
